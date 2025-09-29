@@ -1,0 +1,43 @@
+services:
+  # Servizio per il database MySQL
+  mysql:
+    image: mysql:8.0  # Utilizza l'immagine ufficiale di MySQL versione 8.0
+    container_name: taskmanager-mysql  # Nome del container personalizzato
+    environment:
+      MYSQL_ROOT_PASSWORD: root         # Password dell'utente root
+      MYSQL_DATABASE: taskmanager_db    # Nome del database da creare all'avvio
+      MYSQL_USER: taskmanager           # Nome dell'utente non-root da creare
+      MYSQL_PASSWORD: taskmanager123    # Password dell'utente non-root
+    ports:
+      - "3306:3306"  # Espone la porta 3306 per l’accesso al database da host
+    volumes:
+      - mysql_data:/var/lib/mysql  # Volume per persistenza dei dati MySQL
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql  # Script SQL di inizializzazione del DB eseguito all’avvio
+    restart: unless-stopped  # Riavvia il container a meno che non venga fermato manualmente
+    networks:
+      - taskmanager-network  # Connetti questo servizio alla rete personalizzata
+
+  # Servizio phpMyAdmin per interfaccia web di gestione MySQL
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin  # Immagine ufficiale phpMyAdmin
+    container_name: taskmanager-phpmyadmin  # Nome del container
+    environment:
+      PMA_HOST: mysql     # Host del DB da gestire (deve corrispondere al nome del servizio MySQL)
+      PMA_PORT: 3306      # Porta di MySQL
+      PMA_USER: root      # Utente con cui connettersi di default
+      PMA_PASSWORD: root  # Password dell’utente di default
+    ports:
+      - "8081:80"  # Espone phpMyAdmin sulla porta 8081 dell'host
+    depends_on:
+      - mysql  # phpMyAdmin parte solo dopo che MySQL è pronto
+    networks:
+      - taskmanager-network  # Stessa rete di MySQL per comunicazione diretta
+
+# Definizione dei volumi persistenti
+volumes:
+  mysql_data:  # Volume per mantenere i dati del database anche se il container viene rimosso
+
+# Definizione della rete virtuale tra i container
+networks:
+  taskmanager-network:
+    driver: bridge  # Tipo di rete: bridge (comunicazione isolata tra container)
